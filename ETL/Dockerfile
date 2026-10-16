@@ -14,4 +14,4 @@ COPY ETL/requirements.txt /tmp/requirements.txt
 
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
-CMD ["sleep", "infinity"]
+CMD ["sh", "/app/ETL/entrypoint.sh"]

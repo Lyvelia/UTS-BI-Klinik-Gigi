@@ -1,0 +1,1 @@
+0 1 * * * root /bin/sh /app/ETL/run_etl.sh >> /app/ETL/logs/cron.log 2>&1
