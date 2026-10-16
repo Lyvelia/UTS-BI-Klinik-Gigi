@@ -17,3 +17,25 @@ services:
 
     volumes:
       - .:/app
+
+  jupyter:
+    build:
+      context: .
+      dockerfile: NOTEBOOK/Dockerfile
+
+    container_name: klinik_jupyter
+
+    env_file:
+      - .env
+
+    environment:
+      TZ: Asia/Makassar
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    ports:
+      - "8888:8888"
+
+    volumes:
+      - .:/app
