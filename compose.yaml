@@ -1,0 +1,19 @@
+services:
+  etl:
+    build:
+      context: .
+      dockerfile: ETL/Dockerfile
+
+    container_name: klinik_etl
+
+    env_file:
+      - .env
+
+    environment:
+      TZ: Asia/Makassar
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    volumes:
+      - .:/app
