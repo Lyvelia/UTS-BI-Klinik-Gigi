@@ -118,6 +118,13 @@ def catat_log_selesai(target, id_log, status, baris_baru, keterangan):
     cursor.close()
 
 
+def baca_libur():
+    semua_sheet = pd.read_excel(os.path.join(FOLDER_DATA, "libur_nasional_2023_2026.xlsx"), sheet_name=None)
+    libur = pd.concat(semua_sheet.values(), ignore_index=True)
+    libur["tanggal"] = pd.to_datetime(libur["tanggal"])
+    return libur, len(semua_sheet)
+
+
 def baca_log_reminder(tgl_mulai, tgl_sampai):
     bulan_awal = (tgl_mulai - timedelta(days=1)).strftime("%Y-%m")
     bulan_akhir = tgl_sampai.strftime("%Y-%m")
@@ -189,7 +196,7 @@ def extract(source, tgl_mulai, tgl_sampai):
         WHERE j.tgl_janji BETWEEN %s AND %s
     """, (tgl_mulai, tgl_sampai))
 
-    data["libur"] = pd.read_csv(os.path.join(FOLDER_DATA, "libur_nasional_2023_2026.csv"))
+    data["libur"], jumlah_sheet_libur = baca_libur()
     data["log_reminder"], jumlah_file_log = baca_log_reminder(tgl_mulai, tgl_sampai)
 
     tgl_mulai_cuaca = max(TGL_AWAL_DATA, min(tgl_mulai, tgl_sampai) - timedelta(days=7))
@@ -207,8 +214,9 @@ def extract(source, tgl_mulai, tgl_sampai):
     print("  kanal_booking :", len(data["kanal"]))
     print("  janji_temu    :", len(data["janji_temu"]))
     print("  pembayaran    :", len(data["pembayaran"]))
+    print("Sumber Excel")
+    print("  hari libur    :", len(data["libur"]), "baris dari", jumlah_sheet_libur, "sheet")
     print("Sumber CSV")
-    print("  hari libur    :", len(data["libur"]))
     print("  log reminder  :", len(data["log_reminder"]), "baris dari", jumlah_file_log, "file")
     print("Sumber API")
     print("  cuaca harian  :", len(data["cuaca"]), "baris (", tgl_mulai_cuaca, "sampai", tgl_sampai, ")")

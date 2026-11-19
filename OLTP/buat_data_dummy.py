@@ -37,32 +37,81 @@ NAMA_BELAKANG = [
     "Hamdani", "Mahmud", "Arsyad", "Effendi", "Noor", "Zakaria", "Halim", "Rasyid", "Safitri", "Amelia"
 ]
 
-SPESIALISASI = ["Dokter Gigi Umum", "Dokter Gigi Umum", "Ortodonti", "Bedah Mulut", "Konservasi Gigi"]
+RATA_HARIAN_KOTA = {
+    "Banjarmasin": 80,
+    "Banjarbaru": 68,
+    "Martapura": 58,
+    "Barabai": 45,
+    "Tanjung": 45,
+    "Batulicin": 45,
+    "Pelaihari": 42,
+    "Kandangan": 42,
+    "Amuntai": 42,
+    "Kotabaru": 42,
+    "Rantau": 40,
+    "Marabahan": 37,
+    "Paringin": 34
+}
+
+SUSUNAN_DOKTER = {
+    "Banjarmasin": ["Dokter Gigi Umum"] * 4 + ["Ortodonti", "Bedah Mulut", "Konservasi Gigi"],
+    "Banjarbaru": ["Dokter Gigi Umum"] * 3 + ["Ortodonti", "Bedah Mulut", "Konservasi Gigi"],
+    "Martapura": ["Dokter Gigi Umum"] * 3 + ["Ortodonti", "Konservasi Gigi"]
+}
+
+SUSUNAN_DOKTER_DEFAULT = ["Dokter Gigi Umum"] * 3 + ["Ortodonti"]
+
+GELAR_SPESIALIS = {
+    "Ortodonti": ", Sp.Ort",
+    "Bedah Mulut": ", Sp.BM",
+    "Konservasi Gigi": ", Sp.KG"
+}
+
+TINDAKAN_SPESIALIS = {
+    "Pasang Behel": "Ortodonti",
+    "Kontrol Behel": "Ortodonti",
+    "Operasi Gigi Bungsu": "Bedah Mulut",
+    "Perawatan Saluran Akar": "Konservasi Gigi"
+}
+
+KELOMPOK_UMUR = {
+    (5, 12): 0.12,
+    (13, 17): 0.10,
+    (18, 25): 0.20,
+    (26, 45): 0.35,
+    (46, 59): 0.15,
+    (60, 70): 0.08
+}
 
 BOBOT_TINDAKAN = {
-    "Pemeriksaan dan Konsultasi": 0.22,
+    "Pemeriksaan dan Konsultasi": 0.23,
     "Scaling (Pembersihan Karang Gigi)": 0.18,
-    "Tambal Gigi": 0.17,
-    "Perawatan Saluran Akar": 0.07,
-    "Cabut Gigi": 0.10,
-    "Operasi Gigi Bungsu": 0.03,
-    "Pasang Behel": 0.02,
-    "Kontrol Behel": 0.12,
-    "Bleaching (Pemutihan Gigi)": 0.03,
-    "Gigi Tiruan Lepasan": 0.06
+    "Tambal Gigi": 0.20,
+    "Perawatan Saluran Akar": 0.06,
+    "Cabut Gigi": 0.11,
+    "Operasi Gigi Bungsu": 0.02,
+    "Pasang Behel": 0.015,
+    "Kontrol Behel": 0.13,
+    "Bleaching (Pemutihan Gigi)": 0.015,
+    "Gigi Tiruan Lepasan": 0.04
 }
 
 EFEK_TINDAKAN = {
     "Pemeriksaan dan Konsultasi": 0.02,
     "Scaling (Pembersihan Karang Gigi)": 0.00,
     "Tambal Gigi": 0.00,
-    "Perawatan Saluran Akar": 0.03,
-    "Cabut Gigi": 0.08,
-    "Operasi Gigi Bungsu": 0.06,
-    "Pasang Behel": -0.06,
+    "Perawatan Saluran Akar": 0.02,
+    "Cabut Gigi": 0.05,
+    "Operasi Gigi Bungsu": 0.04,
+    "Pasang Behel": -0.04,
     "Kontrol Behel": 0.02,
     "Bleaching (Pemutihan Gigi)": -0.02,
     "Gigi Tiruan Lepasan": 0.00
+}
+
+BOBOT_JAM = {
+    9: 0.06, 10: 0.08, 11: 0.08, 12: 0.06, 13: 0.07, 14: 0.08,
+    15: 0.09, 16: 0.10, 17: 0.11, 18: 0.11, 19: 0.10, 20: 0.06
 }
 
 BOBOT_KANAL = {"WhatsApp": 0.45, "Aplikasi": 0.25, "Telepon": 0.15, "Datang Langsung": 0.15}
@@ -128,7 +177,9 @@ def ambil_cuaca(cabang):
 
 
 def baca_libur():
-    libur = pd.read_csv(os.path.join(FOLDER_DATA, "libur_nasional_2023_2026.csv"), parse_dates=["tanggal"])
+    semua_sheet = pd.read_excel(os.path.join(FOLDER_DATA, "libur_nasional_2023_2026.xlsx"), sheet_name=None)
+    libur = pd.concat(semua_sheet.values(), ignore_index=True)
+    libur["tanggal"] = pd.to_datetime(libur["tanggal"])
     return libur
 
 
@@ -147,16 +198,17 @@ def buat_dokter(cabang):
     id_dokter = 1
 
     for _, baris in cabang.iterrows():
-        jumlah = 4 if baris["kota"] == "Banjarmasin" else 3
-        for i in range(jumlah):
+        susunan = SUSUNAN_DOKTER.get(baris["kota"], SUSUNAN_DOKTER_DEFAULT)
+        for spesialisasi in susunan:
             jk = rng.choice(["L", "P"])
             nama = buat_nama(1, np.array([jk]))[0]
+            gelar = "drg. " + nama + GELAR_SPESIALIS.get(spesialisasi, "")
             daftar.append({
                 "id_dokter": id_dokter,
                 "id_cabang": baris["id_cabang"],
-                "nama_dokter": "drg. " + nama,
+                "nama_dokter": gelar,
                 "jenis_kelamin": jk,
-                "spesialisasi": SPESIALISASI[i] if i < len(SPESIALISASI) else "Dokter Gigi Umum"
+                "spesialisasi": spesialisasi
             })
             id_dokter += 1
 
@@ -166,12 +218,7 @@ def buat_dokter(cabang):
 def buat_rata_harian(cabang):
     rata = {}
     for _, baris in cabang.iterrows():
-        if baris["kota"] == "Banjarmasin":
-            rata[baris["id_cabang"]] = 62
-        elif baris["kota"] in ["Banjarbaru", "Martapura"]:
-            rata[baris["id_cabang"]] = 56
-        else:
-            rata[baris["id_cabang"]] = 48
+        rata[baris["id_cabang"]] = RATA_HARIAN_KOTA[baris["kota"]]
     return rata
 
 
@@ -207,7 +254,11 @@ def buat_pasien(cabang):
     bobot = bobot / bobot.sum()
 
     jk = rng.choice(["L", "P"], jumlah, p=[0.45, 0.55])
-    umur = rng.integers(5, 71, jumlah)
+    rentang = list(KELOMPOK_UMUR.keys())
+    pilihan = rng.choice(len(rentang), jumlah, p=list(KELOMPOK_UMUR.values()))
+    batas_bawah = np.array([rentang[i][0] for i in pilihan])
+    batas_atas = np.array([rentang[i][1] for i in pilihan])
+    umur = rng.integers(batas_bawah, batas_atas + 1)
     tgl_lahir = pd.to_datetime("2026-01-01") - pd.to_timedelta(umur * 365 + rng.integers(0, 365, jumlah), unit="D")
 
     no_hp = pd.Series(["08" + str(x) for x in rng.integers(1100000000, 1399999999, jumlah)])
@@ -220,17 +271,34 @@ def buat_pasien(cabang):
         "tgl_lahir": tgl_lahir.date,
         "no_hp": no_hp,
         "cabang_asal": rng.choice(cabang["id_cabang"], jumlah, p=bobot),
-        "sering_absen": rng.random(jumlah) < 0.06
+        "sering_absen": rng.random(jumlah) < 0.05,
+        "bobot_kunjungan": rng.gamma(2.0, 1.0, jumlah)
     })
     return pasien
 
 
-def pilih_acak_per_grup(nilai_grup, pilihan_per_grup):
-    hasil = np.empty(len(nilai_grup), dtype=object)
-    for grup, pilihan in pilihan_per_grup.items():
-        posisi = np.where(nilai_grup == grup)[0]
+def pilih_dokter(janji, dokter):
+    hasil = np.zeros(len(janji), dtype=int)
+    butuh = janji["nama_tindakan"].map(TINDAKAN_SPESIALIS).fillna("Dokter Gigi Umum").values
+    for id_cabang, dokter_cabang in dokter.groupby("id_cabang"):
+        for spesialisasi in np.unique(butuh):
+            posisi = np.where((janji["id_cabang"].values == id_cabang) & (butuh == spesialisasi))[0]
+            if len(posisi) == 0:
+                continue
+            calon = dokter_cabang.loc[dokter_cabang["spesialisasi"] == spesialisasi, "id_dokter"].values
+            if len(calon) == 0:
+                calon = dokter_cabang.loc[dokter_cabang["spesialisasi"] == "Dokter Gigi Umum", "id_dokter"].values
+            hasil[posisi] = rng.choice(calon, len(posisi))
+    return hasil
+
+
+def pilih_pasien_per_cabang(nilai_cabang, pasien):
+    hasil = np.zeros(len(nilai_cabang), dtype=int)
+    for id_cabang, grup in pasien.groupby("cabang_asal"):
+        posisi = np.where(nilai_cabang == id_cabang)[0]
         if len(posisi) > 0:
-            hasil[posisi] = rng.choice(pilihan, len(posisi))
+            bobot = grup["bobot_kunjungan"].values / grup["bobot_kunjungan"].sum()
+            hasil[posisi] = rng.choice(grup["id_pasien"].values, len(posisi), p=bobot)
     return hasil
 
 
@@ -239,26 +307,29 @@ def buat_janji_temu(jadwal, cabang, dokter, pasien, tindakan, kanal, cuaca, libu
     n = len(janji)
     print("Membuat", n, "janji temu")
 
-    dokter_per_cabang = dokter.groupby("id_cabang")["id_dokter"].apply(list).to_dict()
-    janji["id_dokter"] = pilih_acak_per_grup(janji["id_cabang"].values, dokter_per_cabang).astype(int)
-
-    pasien_per_cabang = pasien.groupby("cabang_asal")["id_pasien"].apply(list).to_dict()
-    janji["id_pasien"] = pilih_acak_per_grup(janji["id_cabang"].values, pasien_per_cabang).astype(int)
+    janji["id_pasien"] = pilih_pasien_per_cabang(janji["id_cabang"].values, pasien)
 
     nama_tindakan = list(BOBOT_TINDAKAN.keys())
     janji["nama_tindakan"] = rng.choice(nama_tindakan, n, p=list(BOBOT_TINDAKAN.values()))
+
+    cabang_bedah = dokter.loc[dokter["spesialisasi"] == "Bedah Mulut", "id_cabang"].unique()
+    tanpa_bedah = (janji["nama_tindakan"] == "Operasi Gigi Bungsu") & ~janji["id_cabang"].isin(cabang_bedah)
+    janji.loc[tanpa_bedah, "nama_tindakan"] = "Cabut Gigi"
     janji = janji.merge(tindakan[["id_tindakan", "nama_tindakan", "tarif", "durasi_menit"]], on="nama_tindakan", how="left")
+
+    janji["id_dokter"] = pilih_dokter(janji, dokter)
 
     nama_kanal = list(BOBOT_KANAL.keys())
     janji["nama_kanal"] = rng.choice(nama_kanal, n, p=list(BOBOT_KANAL.values()))
     janji = janji.merge(kanal, on="nama_kanal", how="left")
 
-    jam = rng.integers(9, 21, n)
+    jam = rng.choice(list(BOBOT_JAM.keys()), n, p=list(BOBOT_JAM.values()))
     janji["jam_janji"] = pd.to_timedelta(jam, unit="h")
 
     lead_time = np.minimum(rng.geometric(0.18, n) - 1, 45)
-    datang_langsung = janji["nama_kanal"] == "Datang Langsung"
-    lead_time[datang_langsung.values] = 0
+    datang_langsung = (janji["nama_kanal"] == "Datang Langsung").values
+    hari_itu_juga = datang_langsung & (rng.random(n) < 0.6)
+    lead_time[hari_itu_juga] = 0
     janji["lead_time"] = lead_time
 
     detik_sebelum = rng.integers(1800, 10800, n)
@@ -287,23 +358,22 @@ def buat_janji_temu(jadwal, cabang, dokter, pasien, tindakan, kanal, cuaca, libu
     janji["reminder_gagal"] = janji["dikirim_reminder"] & (rng.random(n) < 0.05)
     reminder_efektif = janji["dikirim_reminder"] & ~janji["reminder_gagal"]
 
-    p_no_show = np.full(n, 0.09)
-    p_no_show += np.where(reminder_efektif, 0.0, 0.14)
+    tanpa_reminder = (janji["lead_time"] >= 1) & ~reminder_efektif
+
+    p_no_show = np.full(n, 0.16)
+    p_no_show += np.where(tanpa_reminder, 0.11, 0.0)
+    p_no_show += np.minimum(janji["lead_time"].values, 30) * 0.006
     p_no_show += np.select(
-        [janji["lead_time"] <= 3, janji["lead_time"] <= 7, janji["lead_time"] <= 14],
-        [0.0, 0.04, 0.09],
-        default=0.15
-    )
-    p_no_show += np.select(
-        [janji["curah_hujan"] >= 20, janji["curah_hujan"] >= 10],
-        [0.09, 0.04],
+        [janji["curah_hujan"] >= 50, janji["curah_hujan"] >= 20, janji["curah_hujan"] >= 5],
+        [0.05, 0.03, 0.01],
         default=0.0
     )
-    p_no_show += np.where(hari_libur, 0.06, 0.0)
-    p_no_show += np.where(sekitar_libur, 0.05, 0.0)
+    p_no_show += np.where(hari_libur, 0.03, 0.0)
+    p_no_show += np.where(sekitar_libur, 0.02, 0.0)
     p_no_show += janji["nama_tindakan"].map(EFEK_TINDAKAN).values
-    p_no_show += np.where(janji["sering_absen"], 0.22, 0.0)
-    p_no_show += np.where((janji["tgl_janji"].dt.dayofweek == 0) & (jam < 12), 0.03, 0.0)
+    p_no_show += np.where(janji["sering_absen"], 0.20, 0.0)
+    p_no_show += np.where((janji["tgl_janji"].dt.dayofweek == 0) & (jam < 12), 0.02, 0.0)
+    p_no_show = np.where(hari_itu_juga, 0.03, p_no_show)
     p_no_show = np.clip(p_no_show, 0.02, 0.85)
 
     p_batal = np.where(janji["lead_time"] > 14, 0.08, 0.05)
@@ -376,6 +446,8 @@ def buat_log_reminder(janji):
         + pd.to_timedelta(jam_kirim, unit="h")
         + pd.to_timedelta(menit_kirim, unit="m")
     )
+    setelah_booking = log["waktu_booking"] + pd.Timedelta(minutes=15)
+    log["waktu_kirim"] = log["waktu_kirim"].where(log["waktu_kirim"] > setelah_booking, setelah_booking)
 
     status_kirim = np.where(log["reminder_gagal"], "Gagal", np.where(rng.random(n) < 0.7, "Dibaca", "Terkirim"))
     variasi = rng.random(n)
