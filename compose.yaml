@@ -39,3 +39,25 @@ services:
 
     volumes:
       - .:/app
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: DASHBOARD/Dockerfile
+
+    container_name: klinik_dashboard
+
+    env_file:
+      - .env
+
+    environment:
+      TZ: Asia/Makassar
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    ports:
+      - "8501:8501"
+
+    volumes:
+      - .:/app
